@@ -70,6 +70,13 @@
     "text": "References\nCont, R. (2001). Empirical properties of asset returns: Stylized facts and statistical issues. Quantitative Finance, 1(2), 223–236.\nNystrup, P., Hansen, B. W., Madsen, H., & Lindström, E. (2015). Regime-Based Versus Static Asset Allocation: Letting the Data Speak. The Journal of Portfolio Management, 42(1), 103–109.\nNystrup, P., Madsen, H., & Lindström, E. (2017). Long Memory of Financial Time Series and Hidden Markov Models with Time-Varying Parameters. Journal of Forecasting, 36(8), 989–1002."
   },
   {
+    "objectID": "research/regime-aware-investing/part-01/index.html#code-and-data-availability",
+    "href": "research/regime-aware-investing/part-01/index.html#code-and-data-availability",
+    "title": "Adaptive Hidden Markov Models",
+    "section": "Code and data availability",
+    "text": "Code and data availability\nThe R implementation accompanying this article is available on GitHub.\nThe underlying financial data are proprietary and are not redistributed."
+  },
+  {
     "objectID": "about.html",
     "href": "about.html",
     "title": "About",
@@ -88,6 +95,6 @@
     "href": "index.html#research-series",
     "title": "Quantitative Research",
     "section": "Research series",
-    "text": "Research series\n\n\nASSET ALLOCATION · TIME SERIES\n\n\nRegime-Aware Investing\nExploring how changing financial market conditions can inform systematic investment decisions.\n\nPart I — Adaptive Hidden Markov Models\nIdentifying financial market regimes and translating probabilistic forecasts into dynamic asset allocation.\nNovember 2026 · In development"
+    "text": "Research series\n\n\nASSET ALLOCATION · TIME SERIES\n\n\nRegime-Aware Investing\nExploring how changing financial market conditions can inform systematic investment decisions.\n\nPart I — Adaptive Hidden Markov Models\nIdentifying financial market regimes and translating probabilistic forecasts into dynamic asset allocation.\nNovember 2026"
   }
 ]
