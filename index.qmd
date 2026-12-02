@@ -1,0 +1,39 @@
+
+---
+title: "Quantitative Research"
+toc: false
+page-layout: full
+---
+
+::: {.intro-label}
+INDEPENDENT RESEARCH
+:::
+
+::: {.intro-text}
+"All models are wrong, but some are useful."
+:::
+
+*— George Box, 1987*
+
+
+---
+
+## Research series
+
+::: {.research-card}
+
+::: {.research-category}
+ASSET ALLOCATION · TIME SERIES
+:::
+
+### Regime-Aware Investing
+
+Exploring how changing financial market conditions can inform systematic investment decisions.
+
+#### [Part I — Adaptive Hidden Markov Models](research/regime-aware-investing/part-01/index.qmd)
+
+Identifying financial market regimes and translating probabilistic forecasts into dynamic asset allocation.
+
+*November 2026 · In development*
+
+:::

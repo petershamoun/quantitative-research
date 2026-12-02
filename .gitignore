@@ -1,0 +1,14 @@
+.RData
+.Rhistory
+.Ruserdata
+.Rproj.user/
+.quarto/
+_site/
+data/
+output/
+*.rds
+*.RDS
+*.rda
+*.xlsx
+*.xls
+*.csv

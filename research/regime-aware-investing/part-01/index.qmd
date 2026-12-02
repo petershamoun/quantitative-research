@@ -1,0 +1,254 @@
+
+---
+title: "Adaptive Hidden Markov Models"
+subtitle: "Regime-Aware Investing — Part I"
+toc: true
+toc-title: "Contents"
+number-sections: false
+format:
+  html:
+    code-fold: true
+    code-tools: false
+---
+
+
+## Changing market conditions
+
+The risk associated with holding financial assets is not constant over time. Periods of relative market stability alternate with periods of financial stress, during which large positive and negative returns tend to cluster. This behaviour is commonly referred to as *volatility clustering* (Cont, 2001).
+
+We use daily MSCI All Country World Index (MSCI ACWI) data from FactSet, covering January 2005 to November 2026. Returns are based on the gross total return index in USD, unhedged.
+
+@fig-volatility shows daily log returns and annualized volatility calculated over a trailing 21-observation window.
+
+![Volatility clustering in global equity returns.](figures/volatility_clustering.png){#fig-volatility width="100%"}
+
+Annualized volatility frequently remains around 8–12%, but exceeds 65% during the financial crisis in 2008 and 75% in March 2020. These differences in market conditions motivate a modelling framework that allows the statistical properties of returns to vary across regimes.
+
+The challenge is that market regimes are not directly observable and must therefore be inferred from realized returns. Hidden Markov Models (HMMs) provide a probabilistic framework for this purpose.
+
+
+## Modelling market regimes
+
+A Hidden Markov Model represents market conditions through a discrete, unobserved state variable, $S_t$. We consider two states, representing periods of low and high volatility.
+
+Conditional on the prevailing state, daily log returns follow a Gaussian distribution:
+
+$$
+r_t \mid S_t = k \sim \mathcal{N}(\mu_k, \sigma_k^2),
+\qquad k \in \{1,2\}.
+$$
+
+Each regime is therefore characterized by its own expected return and volatility.
+
+The evolution of the hidden state is governed by a first-order Markov chain, where the probability of tomorrow's state depends only on today's state. For a two-state model, the transition probability matrix is given by
+
+$$
+P =
+\begin{pmatrix}
+p_{11} & 1-p_{11} \\
+1-p_{22} & p_{22}
+\end{pmatrix}.
+$$
+
+
+The diagonal elements describe the persistence of each regime, while the off-diagonal elements determine the probabilities of switching between regimes.
+
+The model has six free parameters: two state-dependent means, two standard deviations and two transition probabilities. We estimate these by maximum likelihood using all 5,510 return observations from January 2005 to November 2026.
+
+![Estimated return distributions and transition probabilities.](figures/hmm_structure.png){#fig-hmm width="100%"}
+
+The estimated regimes differ substantially. Annualized volatility is 8.57% in the low-volatility regime and 24.66% in the high-volatility regime. The estimated mean return is positive in the former and negative in the latter.
+
+Both regimes exhibit persistence. The expected duration of regime $k$ is given by
+
+$$
+\mathbb{E}[D_k] = \frac{1}{1-p_{kk}}.
+$$
+
+This corresponds to approximately 61 trading observations in the low-volatility regime and 23 in the high-volatility regime.
+
+
+Given the estimated parameters, we can infer the probability of being in each regime at any point in the sample. When this inference uses the entire sample, including subsequent returns, the resulting probabilities are known as *smoothed state probabilities*.
+
+In @fig-regimes, periods in which the smoothed probability of the high-volatility regime exceeds 50% are shaded in orange.
+
+![Retrospectively inferred market regimes and smoothed state probabilities.](figures/hmm_identified_regimes.png){#fig-regimes width="100%"}
+
+The model identifies extended periods of high volatility during the global financial crisis, alongside shorter episodes of market turbulence throughout the sample. High-volatility regimes are not confined to declining markets but also occur during periods of recovery.
+
+While the model allows the market to switch between regimes, the characteristics of each regime remain fixed. This raises the question of whether parameters estimated over one period remain representative as financial markets evolve.
+
+
+## Adaptive estimation
+
+Rather than assuming that the model parameters remain constant, we allow them to evolve as new returns become available. Following [Nystrup, Madsen and Lindström (2017)](https://doi.org/10.1002/for.2447), this is achieved through adaptive estimation with exponential forgetting.
+
+The idea is to assign greater weight to recent observations and gradually reduce the influence of older observations. The weighted log-likelihood at time $t$ is given by
+
+$$
+\ell_t(\theta) =
+\sum_{i=1}^{t}
+\lambda^{t-i}
+\log p(r_i \mid \mathcal{F}_{i-1};\theta),
+$$
+
+where $\lambda \in (0,1)$ is the forgetting factor and $\mathcal{F}_{i-1}$ denotes the information available before observing $r_i$.
+
+The choice of forgetting factor determines how quickly the model responds to changes in market conditions. A shorter memory allows faster adaptation but increases estimation uncertainty, while a longer memory produces more stable parameter estimates at the expense of responsiveness.
+
+We use a forgetting factor of 0.996, corresponding to an effective memory of 250 trading observations:
+
+$$
+N_{\mathrm{eff}} = \frac{1}{1-\lambda}.
+$$
+
+This is not a fixed rolling window: older observations retain a progressively smaller influence on the estimates.
+
+The model is initialized using returns from January 2005 to December 2006. From January 2007 onwards, all six parameters are updated sequentially as new observations become available.
+
+
+In practice, the parameters are updated recursively using the likelihood score and an estimate of the Fisher information matrix, rather than maximizing the entire weighted likelihood after every observation. A numerical line-search safeguard is used to stabilize the parameter updates.
+
+@fig-adaptive compares the evolving parameter estimates with those obtained from the constant-parameter HMM.
+
+![Evolution of state-dependent means, volatilities and transition probabilities.](figures/adaptive_parameters.png){#fig-adaptive width="100%"}
+
+
+The adaptive estimates reveal considerable variation in the characteristics of both regimes. In particular, annualized volatility in the high-volatility regime exceeds 50% during the financial crisis in 2008 and the COVID-19 pandemic in 2020, compared with approximately 25% under the constant-parameter model.
+
+Regime persistence also varies over time, implying that the expected duration of market regimes is itself time-varying.
+
+While these estimates provide a more flexible representation of market conditions, their practical value depends on whether they can be used to anticipate future regimes.
+
+
+## Regime forecasting
+
+The regimes identified in @fig-regimes are based on the entire sample and therefore benefit from hindsight. For investment decisions, however, we need to estimate market conditions using only the information available at the time.
+
+After observing the return on day $t$, we obtain the filtered state probabilities,
+
+$$
+\boldsymbol{\pi}_{t|t}
+=
+\begin{pmatrix}
+\Pr(S_t=1 \mid \mathcal{F}_t) &
+\Pr(S_t=2 \mid \mathcal{F}_t)
+\end{pmatrix}.
+$$
+
+Combining these probabilities with the current transition matrix gives the one-step-ahead regime forecast:
+
+$$
+\boldsymbol{\pi}_{t+1|t}
+=
+\boldsymbol{\pi}_{t|t}P_t.
+$$
+
+Unlike the retrospective regime identification, these forecasts are generated sequentially without using subsequent returns. This produces a series of 5,007 daily regime forecasts from January 2007 to November 2026.
+
+@fig-forecasts shows the evolution of the forecast probabilities and examines how realized equity volatility varies with the predicted probability of a high-volatility regime.
+
+![One-step-ahead regime forecasts and subsequent realized equity volatility.](figures/regime_forecasts.png){#fig-forecasts width="100%"}
+
+Annualized equity volatility is 24.6% when the predicted probability of high volatility exceeds 80%, compared with 10.2% when it is below 20%. The forecasts therefore appear to contain useful information about subsequent market risk.
+
+
+## Dynamic asset allocation
+
+The allocation approach is inspired by Nystrup et al. (2015), who investigate the economic value of regime-based allocation between global equities and government bonds.
+Forecasting volatility estimates the magnitude of price swings, not whether returns will be positive or negative. However, the regime forecasts may still be useful for adjusting portfolio exposure as market conditions change.
+
+We consider two investment alternatives:
+
+- **Global equities:** MSCI ACWI (USD, unhedged).
+- **Government bonds:** FTSE World Government Bond Index (FTSE WGBI, USD hedged).
+
+Both are gross total return indices obtained from FactSet. The observations are aligned on a common trading calendar.
+
+The allocation is determined by the one-step-ahead probability of the high-volatility regime, $p_{t+1|t}$. A switch occurs only when the forecast probability of either regime exceeds a confidence threshold of 90%.
+
+| Forecast probability of high volatility | Portfolio allocation |
+|:----------------------------------------|:---------------------|
+| Below 10% | 100% equities |
+| 10–90% | Retain previous allocation |
+| Above 90% | 100% government bonds |
+
+: Regime-based allocation rule. {#tbl-allocation}
+
+Retaining the previous allocation when neither regime is forecast with sufficient confidence limits unnecessary trading when market conditions are uncertain.
+
+The strategy begins with an equity allocation and is evaluated from January 2007 to November 2026. Forecasts generated at time $t$ determine the allocation for the return at $t+1$, assuming execution at the closing levels at time $t$.
+
+Transaction costs of 5 basis points per unit of capital reallocated are deducted. The portfolio is fully invested, without leverage or short selling.
+
+
+## Investment performance
+
+To evaluate the economic value of the regime forecasts, we compare the adaptive strategy with four static benchmarks: global equities, government bonds, a 60/40 portfolio and a portfolio with the same average equity exposure as the adaptive strategy.
+
+The exposure-matched benchmark is particularly useful for assessing whether performance differences arise from the timing of equity exposure rather than its average level. Its allocation is determined retrospectively over the evaluation period.
+
+The 90% switching threshold was selected after examining historical results. The following performance should therefore be interpreted as exploratory backtest evidence rather than independent validation.
+
+@fig-performance shows the evolution of a $100 investment from January 2007 to November 2026, net of assumed transaction costs.
+
+![Growth of a $100 investment.](figures/investment_performance.png){#fig-performance width="100%"}
+
+| Strategy | CAGR | Volatility | Sharpe | Max. drawdown |
+|:---------|-----:|-----------:|-------:|--------------:|
+| **Adaptive HMM** | **10.41%** | **9.01%** | **0.965** | **−19.97%** |
+| MSCI ACWI | 8.47% | 15.44% | 0.500 | −54.11% |
+| Exposure matched | 6.96% | 10.38% | 0.544 | −38.48% |
+| 60/40 portfolio | 6.53% | 9.10% | 0.562 | −33.80% |
+| FTSE WGBI | 2.89% | 3.34% | 0.381 | −16.39% |
+
+: Historical investment performance, 2007–2026. Net of 5 basis points in assumed trading costs. {#tbl-performance}
+
+::: {.small}
+*Note: Sharpe ratios are calculated using the three-month US Treasury yield as a proxy for the risk-free rate (FRED, DGS3MO).*
+:::
+
+The adaptive strategy generates a higher compound annual return than all four benchmarks while maintaining an annualized volatility comparable to that of the 60/40 portfolio.
+
+Relative to the exposure-matched benchmark, the strategy improves the annualized return by 3.45 percentage points and reduces the maximum drawdown from 38.48% to 19.97%. This suggests that the timing of equity exposure, rather than simply reducing exposure, contributes to the historical performance.
+
+
+## Robustness of the strategy
+
+The confidence threshold determines how readily the portfolio responds to changes in forecast regime probabilities. Lower thresholds generally lead to more frequent trading, while higher thresholds require stronger evidence before adjusting the allocation.
+
+| Confidence threshold | CAGR | Sharpe | Allocation switches |
+|:---------------------|-----:|-------:|--------------------:|
+| 95% | 7.19% | 0.546 | 36 |
+| 90% | 10.26% | 0.950 | 55 |
+| 85% | 9.29% | 0.859 | 81 |
+| 75% | 8.43% | 0.771 | 121 |
+| 50% | 8.37% | 0.731 | 291 |
+
+: Sensitivity to the confidence threshold, assuming transaction costs of 10 basis points. {#tbl-threshold}
+
+The results indicate that both excessively restrictive and excessively responsive allocation rules can reduce investment performance. Although the 90% threshold performs best historically among the tested thresholds, the 85% threshold also produces competitive results.
+
+The strategy remains profitable under higher transaction costs. Increasing costs from 5 to 50 basis points reduces the annualized return from 10.41% to 9.04% and the Sharpe ratio from 0.965 to 0.825.
+
+These results should nevertheless be interpreted with caution. The confidence threshold was selected retrospectively, and the backtest assumes execution at the same closing levels used to generate the forecasts. Actual implementation may therefore produce lower returns.
+
+
+## Conclusion
+
+Financial market regimes provide a useful framework for understanding changes in market risk. By allowing regime characteristics to evolve over time, the adaptive HMM captures changes that a constant-parameter model cannot accommodate.
+
+The historical results suggest that regime forecasts can inform portfolio allocation. The adaptive strategy achieved an annualized return of 10.41%, a Sharpe ratio of 0.965 and substantially smaller drawdowns than a passive equity investment.
+
+Although these results are encouraging, further validation is needed to establish whether the performance persists beyond the sample used to select the allocation rule.
+
+This provides a starting point for investigating more sophisticated approaches to regime identification, forecasting and portfolio construction in subsequent articles.
+
+
+## References
+
+Cont, R. (2001). [Empirical properties of asset returns: Stylized facts and statistical issues](https://doi.org/10.1080/713665670). *Quantitative Finance*, 1(2), 223–236.
+
+Nystrup, P., Hansen, B. W., Madsen, H., & Lindström, E. (2015). [Regime-Based Versus Static Asset Allocation: Letting the Data Speak](https://orbit.dtu.dk/en/publications/regime-based-versus-static-asset-allocation-letting-the-data-spea/). *The Journal of Portfolio Management*, 42(1), 103–109.
+
+Nystrup, P., Madsen, H., & Lindström, E. (2017). [Long Memory of Financial Time Series and Hidden Markov Models with Time-Varying Parameters](https://doi.org/10.1002/for.2447). *Journal of Forecasting*, 36(8), 989–1002.

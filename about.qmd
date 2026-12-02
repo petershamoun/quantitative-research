@@ -1,0 +1,9 @@
+---
+title: "About"
+---
+
+I am a graduate in Economics (cand.oecon.) from Aalborg University, with interests in financial markets, econometrics and applied machine learning.
+
+This website is a collection of independent research projects exploring quantitative methods and their practical applications. My work primarily focuses on financial modelling, forecasting, risk management and asset allocation.
+
+The objective is to connect academic research with practical implementation, document the methodology and make the accompanying code available for others to explore.
