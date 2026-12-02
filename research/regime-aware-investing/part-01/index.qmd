@@ -252,3 +252,9 @@ Cont, R. (2001). [Empirical properties of asset returns: Stylized facts and stat
 Nystrup, P., Hansen, B. W., Madsen, H., & Lindström, E. (2015). [Regime-Based Versus Static Asset Allocation: Letting the Data Speak](https://orbit.dtu.dk/en/publications/regime-based-versus-static-asset-allocation-letting-the-data-spea/). *The Journal of Portfolio Management*, 42(1), 103–109.
 
 Nystrup, P., Madsen, H., & Lindström, E. (2017). [Long Memory of Financial Time Series and Hidden Markov Models with Time-Varying Parameters](https://doi.org/10.1002/for.2447). *Journal of Forecasting*, 36(8), 989–1002.
+
+## Code and data availability
+
+The R implementation accompanying this article is available on [GitHub](https://github.com/petershamoun/quantitative-research/tree/main/research/regime-aware-investing/part-01/code).
+
+The underlying financial data are proprietary and are not redistributed.

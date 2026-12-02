@@ -34,6 +34,6 @@ Exploring how changing financial market conditions can inform systematic investm
 
 Identifying financial market regimes and translating probabilistic forecasts into dynamic asset allocation.
 
-*November 2026 · In development*
+*November 2026*
 
 :::
